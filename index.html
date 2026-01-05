@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Paint - Простой редактор</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+            touch-action: manipulation;
+        }
+
+        body {
+            background: #1a1a2e;
+            color: white;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Заголовок */
+        .header {
+            background: #16213e;
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #0f3460;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo h1 {
+            font-size: 24px;
+            color: #4cc9f0;
+        }
+
+        /* Основной контейнер */
+        .container {
+            display: flex;
+            height: calc(100vh - 70px);
+        }
+
+        /* Панель инструментов */
+        .sidebar {
+            width: 250px;
+            background: #16213e;
+            padding: 15px;
+            overflow-y: auto;
+            border-right: 2px solid #0f3460;
+        }
+
+        .tool-group {
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #0f3460;
+        }
+
+        .tool-group h3 {
+            color: #4cc9f0;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+
+        /* Кнопки */
+        .btn {
+            background: #0f3460;
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-bottom: 8px;
+            width: 100%;
+            font-size: 14px;
+            transition: background 0.3s;
+        }
+
+        .btn:hover {
+            background: #1a5a9e;
+        }
+
+        .btn.active {
+            background: #4cc9f0;
+            color: #16213e;
+        }
+
+        /* Кисти */
+        .brushes {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        .brush {
+            width: 40px;
+            height: 40px;
+            border: 2px solid transparent;
+            border-radius: 5px;
+            background: #0f3460;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 18px;
+            color: white;
+        }
+
+        .brush.active {
+            border-color: #4cc9f0;
+            background: #1a5a9e;
+        }
+
+        /* Ползунки */
+        .slider-container {
+            margin: 15px 0;
+        }
+
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            font-size: 14px;
+        }
+
+        .slider {
+            width: 100%;
+            height: 8px;
+            -webkit-appearance: none;
+            background: #0f3460;
+            border-radius: 4px;
+            outline: none;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #4cc9f0;
+            cursor: pointer;
+        }
+
+        /* Цвета */
+        .colors {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        .color {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            border: 2px solid transparent;
+            cursor: pointer;
+        }
+
+        .color.active {
+            border-color: white;
+            transform: scale(1.2);
+        }
+
+        /* Область рисования */
+        .drawing-area {
+            flex: 1;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #canvas {
+            background: white;
+            border-radius: 5px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+            cursor: crosshair;
+            max-width: 100%;
+            max-height: 100%;
+            touch-action: none;
+        }
+
+        /* Стикеры */
+        .stickers {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .sticker {
+            width: 40px;
+            height: 40px;
+            background: #0f3460;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            cursor: pointer;
+        }
+
+        /* Мобильное меню */
+        .mobile-menu {
+            display: none;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: #16213e;
+            padding: 10px;
+            border-top: 2px solid #0f3460;
+        }
+
+        .mobile-tools {
+            display: flex;
+            justify-content: space-around;
+        }
+
+        .mobile-btn {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 20px;
+            padding: 10px;
+            cursor: pointer;
+        }
+
+        .mobile-btn.active {
+            color: #4cc9f0;
+        }
+
+        /* Диалоговые окна */
+        .modal {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #16213e;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 30px rgba(0,0,0,0.7);
+            z-index: 1000;
+            display: none;
+        }
+
+        .modal.active {
+            display: block;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.7);
+            z-index: 999;
+            display: none;
+        }
+
+        .modal-overlay.active {
+            display: block;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #0f3460;
+        }
+
+        .modal-title {
+            color: #4cc9f0;
+            font-size: 18px;
+        }
+
+        .close-modal {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+        }
+
+        /* Адаптивность */
+        @media (max-width: 768px) {
+            .sidebar {
+                position: fixed;
+                top: 70px;
+                left: 0;
+                right: 0;
+                height: auto;
+                max-height: 50vh;
+                overflow-y: auto;
+                transform: translateY(-100%);
+                transition: transform 0.3s;
+                z-index: 100;
+            }
+            
+            .sidebar.active {
+                transform: translateY(0);
+            }
+            
+            .drawing-area {
+                padding: 10px;
+            }
+            
+            .mobile-menu {
+                display: block;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .logo h1 {
+                font-size: 20px;
+            }
+            
+            .btn {
+                padding: 10px;
+                font-size: 13px;
+            }
+            
+            .brush, .sticker {
+                width: 35px;
+                height: 35px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Заголовок -->
+    <div class="header">
+        <div class="logo">
+            <h1>🎨 Paint</h1>
+        </div>
+        <button class="btn" id="saveBtn">💾 Сохранить</button>
+    </div>
+
+    <!-- Основной контейнер -->
+    <div class="container">
+        <!-- Панель инструментов -->
+        <div class="sidebar" id="sidebar">
+            <!-- Кисти -->
+            <div class="tool-group">
+                <h3>Кисти</h3>
+                <div class="brushes" id="brushList">
+                    <!-- Кисти будут добавлены через JS -->
+                </div>
+            </div>
+
+            <!-- Настройки -->
+            <div class="tool-group">
+                <h3>Настройки</h3>
+                <div class="slider-container">
+                    <div class="slider-label">
+                        <span>Размер:</span>
+                        <span id="sizeValue">10</span>
+                    </div>
+                    <input type="range" min="1" max="50" value="10" class="slider" id="brushSize">
+                </div>
+                <div class="slider-container">
+                    <div class="slider-label">
+                        <span>Прозрачность:</span>
+                        <span id="opacityValue">100%</span>
+                    </div>
+                    <input type="range" min="1" max="100" value="100" class="slider" id="brushOpacity">
+                </div>
+                <button class="btn" id="toggle3D">
+                    <span id="toggle3DText">3D-эффект: Выкл</span>
+                </button>
+                <button class="btn" id="clearBtn">🗑️ Очистить</button>
+            </div>
+
+            <!-- Цвета -->
+            <div class="tool-group">
+                <h3>Цвета</h3>
+                <div class="colors" id="colorList">
+                    <!-- Цвета будут добавлены через JS -->
+                </div>
+                <input type="color" id="colorPicker" style="width: 100%; height: 40px; margin-top: 10px;">
+                <button class="btn" id="pipetteBtn">👁️ Пипетка</button>
+            </div>
+
+            <!-- Стикеры -->
+            <div class="tool-group">
+                <h3>Стикеры</h3>
+                <div class="stickers" id="stickerList">
+                    <!-- Стикеры будут добавлены через JS -->
+                </div>
+            </div>
+
+            <!-- История -->
+            <div class="tool-group">
+                <h3>История</h3>
+                <button class="btn" id="undoBtn">↶ Отменить</button>
+                <button class="btn" id="redoBtn">↷ Повторить</button>
+            </div>
+        </div>
+
+        <!-- Область рисования -->
+        <div class="drawing-area">
+            <canvas id="canvas"></canvas>
+        </div>
+    </div>
+
+    <!-- Мобильное меню -->
+    <div class="mobile-menu">
+        <div class="mobile-tools">
+            <button class="mobile-btn active" data-tool="brush">🖌️</button>
+            <button class="mobile-btn" data-tool="color">🎨</button>
+            <button class="mobile-btn" data-tool="sticker">✨</button>
+            <button class="mobile-btn" data-tool="settings">⚙️</button>
+        </div>
+    </div>
+
+    <!-- Диалог сохранения -->
+    <div class="modal" id="saveModal">
+        <div class="modal-header">
+            <h3 class="modal-title">Сохранить рисунок</h3>
+            <button class="close-modal" id="closeSaveModal">×</button>
+        </div>
+        <div style="padding: 10px;">
+            <p style="margin-bottom: 15px;">Выберите формат:</p>
+            <button class="btn" id="savePngBtn" style="margin-bottom: 10px;">📸 PNG (с прозрачностью)</button>
+            <button class="btn" id="saveJpgBtn">🖼️ JPG</button>
+        </div>
+    </div>
+    <div class="modal-overlay" id="saveModalOverlay"></div>
+
+    <script>
+        // Инициализация приложения
+        document.addEventListener('DOMContentLoaded', function() {
+            // Основные элементы
+            const canvas = document.getElementById('canvas');
+            const ctx = canvas.getContext('2d');
+            const brushList = document.getElementById('brushList');
+            const colorList = document.getElementById('colorList');
+            const stickerList = document.getElementById('stickerList');
+            const saveModal = document.getElementById('saveModal');
+            const saveModalOverlay = document.getElementById('saveModalOverlay');
+            
+            // Состояние приложения
+            const state = {
+                tool: 'brush',
+                brush: 'round',
+                color: '#000000',
+                size: 10,
+                opacity: 1,
+                isDrawing: false,
+                lastX: 0,
+                lastY: 0,
+                history: [],
+                historyIndex: -1,
+                enable3D: false,
+                pipetteMode: false
+            };
+
+            // Инициализация холста
+            function initCanvas() {
+                // Устанавливаем размер холста
+                resizeCanvas();
+                
+                // Белый фон
+                ctx.fillStyle = 'white';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                // Сохраняем начальное состояние
+                saveToHistory();
+                
+                // Инициализация интерфейса
+                initBrushes();
+                initColors();
+                initStickers();
+                setupEventListeners();
+            }
+
+            // Изменение размера холста
+            function resizeCanvas() {
+                const container = document.querySelector('.drawing-area');
+                canvas.width = container.clientWidth * 0.95;
+                canvas.height = container.clientHeight * 0.95;
+            }
+
+            // Инициализация кистей
+            function initBrushes() {
+                const brushes = [
+                    { id: 'round', name: '●', tooltip: 'Круглая кисть' },
+                    { id: 'square', name: '■', tooltip: 'Квадратная кисть' },
+                    { id: 'pencil', name: '✏️', tooltip: 'Карандаш' },
+                    { id: 'marker', name: '🖍️', tooltip: 'Маркер' },
+                    { id: 'spray', name: '💨', tooltip: 'Спрей' },
+                    { id: 'eraser', name: '🧽', tooltip: 'Ластик' }
+                ];
+
+                brushes.forEach(brush => {
+                    const brushEl = document.createElement('div');
+                    brushEl.className = 'brush';
+                    brushEl.dataset.id = brush.id;
+                    brushEl.title = brush.tooltip;
+                    brushEl.textContent = brush.name;
+                    
+                    if (brush.id === 'round') {
+                        brushEl.classList.add('active');
+                    }
+                    
+                    brushEl.addEventListener('click', () => {
+                        document.querySelectorAll('.brush').forEach(b => b.classList.remove('active'));
+                        brushEl.classList.add('active');
+                        state.brush = brush.id;
+                        
+                        if (brush.id === 'eraser') {
+                            state.color = '#ffffff';
+                        }
+                    });
+                    
+                    brushList.appendChild(brushEl);
+                });
+            }
+
+            // Инициализация цветов
+            function initColors() {
+                const colors = [
+                    '#000000', '#FF0000', '#00FF00', '#0000FF', 
+                    '#FFFF00', '#FF00FF', '#00FFFF', '#FFFFFF',
+                    '#FF6B6B', '#4ECDC4', '#FFD166', '#06D6A0',
+                    '#118AB2', '#EF476F', '#073B4C', '#FF9E6D'
+                ];
+
+                colors.forEach(color => {
+                    const colorEl = document.createElement('div');
+                    colorEl.className = 'color';
+                    colorEl.style.backgroundColor = color;
+                    colorEl.dataset.color = color;
+                    
+                    if (color === '#000000') {
+                        colorEl.classList.add('active');
+                    }
+                    
+                    colorEl.addEventListener('click', () => {
+                        document.querySelectorAll('.color').forEach(c => c.classList.remove('active'));
+                        colorEl.classList.add('active');
+                        state.color = color;
+                        document.getElementById('colorPicker').value = color;
+                    });
+                    
+                    colorList.appendChild(colorEl);
+                });
+            }
+
+            // Инициализация стикеров
+            function initStickers() {
+                const stickers = ['😀', '😂', '❤️', '⭐', '🎨', '✨', '👍', '🎉', '🔥', '💯'];
+
+                stickers.forEach(sticker => {
+                    const stickerEl = document.createElement('div');
+                    stickerEl.className = 'sticker';
+                    stickerEl.textContent = sticker;
+                    stickerEl.title = 'Добавить стикер';
+                    
+                    stickerEl.addEventListener('click', () => {
+                        addSticker(sticker);
+                    });
+                    
+                    stickerList.appendChild(stickerEl);
+                });
+            }
+
+            // Добавление стикера
+            function addSticker(sticker) {
+                const x = canvas.width / 2;
+                const y = canvas.height / 2;
+                
+                ctx.font = '60px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(sticker, x, y);
+                
+                saveToHistory();
+            }
+
+            // Настройка обработчиков событий
+            function setupEventListeners() {
+                // События мыши
+                canvas.addEventListener('mousedown', startDrawing);
+                canvas.addEventListener('mousemove', draw);
+                canvas.addEventListener('mouseup', stopDrawing);
+                canvas.addEventListener('mouseout', stopDrawing);
+                
+                // События касания
+                canvas.addEventListener('touchstart', function(e) {
+                    e.preventDefault();
+                    const touch = e.touches[0];
+                    const mouseEvent = new MouseEvent('mousedown', {
+                        clientX: touch.clientX,
+                        clientY: touch.clientY
+                    });
+                    canvas.dispatchEvent(mouseEvent);
+                });
+                
+                canvas.addEventListener('touchmove', function(e) {
+                    e.preventDefault();
+                    const touch = e.touches[0];
+                    const mouseEvent = new MouseEvent('mousemove', {
+                        clientX: touch.clientX,
+                        clientY: touch.clientY
+                    });
+                    canvas.dispatchEvent(mouseEvent);
+                });
+                
+                canvas.addEventListener('touchend', function(e) {
+                    e.preventDefault();
+                    const mouseEvent = new MouseEvent('mouseup', {});
+                    canvas.dispatchEvent(mouseEvent);
+                });
+                
+                // Настройки кисти
+                document.getElementById('brushSize').addEventListener('input', function() {
+                    state.size = this.value;
+                    document.getElementById('sizeValue').textContent = this.value;
+                });
+                
+                document.getElementById('brushOpacity').addEventListener('input', function() {
+                    state.opacity = this.value / 100;
+                    document.getElementById('opacityValue').textContent = this.value + '%';
+                });
+                
+                // 3D эффект
+                document.getElementById('toggle3D').addEventListener('click', function() {
+                    state.enable3D = !state.enable3D;
+                    document.getElementById('toggle3DText').textContent = 
+                        '3D-эффект: ' + (state.enable3D ? 'Вкл' : 'Выкл');
+                });
+                
+                // Выбор цвета
+                document.getElementById('colorPicker').addEventListener('input', function() {
+                    state.color = this.value;
+                    document.querySelectorAll('.color').forEach(c => c.classList.remove('active'));
+                });
+                
+                // Пипетка
+                document.getElementById('pipetteBtn').addEventListener('click', function() {
+                    state.pipetteMode = true;
+                    canvas.style.cursor = 'crosshair';
+                    alert('Кликните на цвет на холсте');
+                });
+                
+                // Очистка
+                document.getElementById('clearBtn').addEventListener('click', function() {
+                    if (confirm('Очистить холст?')) {
+                        ctx.fillStyle = 'white';
+                        ctx.fillRect(0, 0, canvas.width, canvas.height);
+                        saveToHistory();
+                    }
+                });
+                
+                // История
+                document.getElementById('undoBtn').addEventListener('click', undo);
+                document.getElementById('redoBtn').addEventListener('click', redo);
+                
+                // Сохранение
+                document.getElementById('saveBtn').addEventListener('click', () => {
+                    saveModal.classList.add('active');
+                    saveModalOverlay.classList.add('active');
+                });
+                
+                document.getElementById('closeSaveModal').addEventListener('click', closeSaveModal);
+                document.getElementById('saveModalOverlay').addEventListener('click', closeSaveModal);
+                document.getElementById('savePngBtn').addEventListener('click', () => saveImage('png'));
+                document.getElementById('saveJpgBtn').addEventListener('click', () => saveImage('jpg'));
+                
+                // Мобильное меню
+                document.querySelectorAll('.mobile-btn').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        document.querySelectorAll('.mobile-btn').forEach(b => b.classList.remove('active'));
+                        this.classList.add('active');
+                        
+                        const tool = this.dataset.tool;
+                        const sidebar = document.getElementById('sidebar');
+                        
+                        if (window.innerWidth <= 768) {
+                            sidebar.classList.add('active');
+                            
+                            // Прокрутка к нужному разделу
+                            const sections = {
+                                'brush': 'Кисти',
+                                'color': 'Цвета',
+                                'sticker': 'Стикеры',
+                                'settings': 'Настройки'
+                            };
+                            
+                            const heading = Array.from(sidebar.querySelectorAll('h3'))
+                                .find(h3 => h3.textContent === sections[tool]);
+                            
+                            if (heading) {
+                                heading.scrollIntoView({ behavior: 'smooth' });
+                            }
+                        }
+                    });
+                });
+                
+                // Изменение размера окна
+                window.addEventListener('resize', resizeCanvas);
+            }
+
+            // Начало рисования
+            function startDrawing(e) {
+                if (state.pipetteMode) {
+                    pickColor(e);
+                    return;
+                }
+                
+                state.isDrawing = true;
+                [state.lastX, state.lastY] = getCoordinates(e);
+                
+                // Рисуем первую точку
+                if (state.brush === 'spray') {
+                    drawSpray(state.lastX, state.lastY);
+                } else if (state.brush === 'eraser') {
+                    erase(state.lastX, state.lastY);
+                } else {
+                    drawPoint(state.lastX, state.lastY);
+                }
+            }
+
+            // Рисование
+            function draw(e) {
+                if (!state.isDrawing) return;
+                
+                e.preventDefault();
+                const [x, y] = getCoordinates(e);
+                
+                switch(state.brush) {
+                    case 'spray':
+                        drawSpray(x, y);
+                        break;
+                    case 'eraser':
+                        erase(x, y);
+                        break;
+                    default:
+                        drawLine(state.lastX, state.lastY, x, y);
+                }
+                
+                [state.lastX, state.lastY] = [x, y];
+            }
+
+            // Остановка рисования
+            function stopDrawing() {
+                if (state.isDrawing) {
+                    state.isDrawing = false;
+                    saveToHistory();
+                }
+            }
+
+            // Получение координат
+            function getCoordinates(e) {
+                const rect = canvas.getBoundingClientRect();
+                const scaleX = canvas.width / rect.width;
+                const scaleY = canvas.height / rect.height;
+                
+                let clientX, clientY;
+                
+                if (e.touches) {
+                    clientX = e.touches[0].clientX;
+                    clientY = e.touches[0].clientY;
+                } else {
+                    clientX = e.clientX;
+                    clientY = e.clientY;
+                }
+                
+                return [
+                    (clientX - rect.left) * scaleX,
+                    (clientY - rect.top) * scaleY
+                ];
+            }
+
+            // Рисование точки
+            function drawPoint(x, y) {
+                ctx.globalAlpha = state.opacity;
+                ctx.fillStyle = state.color;
+                ctx.strokeStyle = state.color;
+                
+                switch(state.brush) {
+                    case 'round':
+                        ctx.beginPath();
+                        ctx.arc(x, y, state.size / 2, 0, Math.PI * 2);
+                        ctx.fill();
+                        break;
+                    case 'square':
+                        ctx.fillRect(x - state.size/2, y - state.size/2, state.size, state.size);
+                        break;
+                    case 'pencil':
+                        ctx.lineWidth = 1;
+                        ctx.lineCap = 'round';
+                        ctx.lineJoin = 'round';
+                        ctx.beginPath();
+                        ctx.arc(x, y, 0.5, 0, Math.PI * 2);
+                        ctx.fill();
+                        break;
+                    case 'marker':
+                        ctx.lineWidth = state.size;
+                        ctx.lineCap = 'round';
+                        ctx.lineJoin = 'round';
+                        ctx.globalAlpha = state.opacity * 0.5;
+                        ctx.beginPath();
+                        ctx.moveTo(x, y);
+                        ctx.lineTo(x, y);
+                        ctx.stroke();
+                        break;
+                }
+            }
+
+            // Рисование линии
+            function drawLine(x1, y1, x2, y2) {
+                ctx.globalAlpha = state.opacity;
+                ctx.fillStyle = state.color;
+                ctx.strokeStyle = state.color;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                
+                // 3D эффект - изменение размера в зависимости от скорости
+                let lineWidth = state.size;
+                if (state.enable3D) {
+                    const distance = Math.sqrt(Math.pow(x2 - x1, 2) + Math.pow(y2 - y1, 2));
+                    const speed = Math.min(distance * 2, 100);
+                    lineWidth = state.size * (1 - speed/200);
+                }
+                
+                ctx.lineWidth = lineWidth;
+                
+                ctx.beginPath();
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(x2, y2);
+                ctx.stroke();
+            }
+
+            // Рисование спреем
+            function drawSpray(x, y) {
+                ctx.globalAlpha = state.opacity;
+                ctx.fillStyle = state.color;
+                
+                const density = state.size * 2;
+                const radius = state.size * 3;
+                
+                for (let i = 0; i < density; i++) {
+                    const angle = Math.random() * Math.PI * 2;
+                    const distance = Math.random() * radius;
+                    const sprayX = x + Math.cos(angle) * distance;
+                    const sprayY = y + Math.sin(angle) * distance;
+                    const size = Math.random() * state.size / 3 + 1;
+                    
+                    ctx.beginPath();
+                    ctx.arc(sprayX, sprayY, size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            // Стирание
+            function erase(x, y) {
+                ctx.globalAlpha = 1;
+                ctx.fillStyle = '#ffffff';
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = state.size * 2;
+                ctx.lineCap = 'round';
+                
+                ctx.beginPath();
+                ctx.arc(x, y, state.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Выбор цвета пипеткой
+            function pickColor(e) {
+                const [x, y] = getCoordinates(e);
+                
+                try {
+                    const pixel = ctx.getImageData(x, y, 1, 1).data;
+                    const color = `#${((1 << 24) + (pixel[0] << 16) + (pixel[1] << 8) + pixel[2]).toString(16).slice(1)}`;
+                    
+                    state.color = color;
+                    state.pipetteMode = false;
+                    canvas.style.cursor = 'default';
+                    document.getElementById('colorPicker').value = color;
+                    
+                    // Выделяем цвет в палитре
+                    document.querySelectorAll('.color').forEach(c => {
+                        c.classList.remove('active');
+                        if (c.dataset.color === color) {
+                            c.classList.add('active');
+                        }
+                    });
+                    
+                    alert(`Выбран цвет: ${color}`);
+                } catch (err) {
+                    alert('Не удалось выбрать цвет');
+                    state.pipetteMode = false;
+                    canvas.style.cursor = 'default';
+                }
+            }
+
+            // Сохранение в историю
+            function saveToHistory() {
+                // Удаляем будущие состояния если сделали отмену
+                if (state.historyIndex < state.history.length - 1) {
+                    state.history = state.history.slice(0, state.historyIndex + 1);
+                }
+                
+                // Сохраняем текущее состояние
+                const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                state.history.push(imageData);
+                
+                // Ограничиваем историю
+                if (state.history.length > 20) {
+                    state.history.shift();
+                }
+                
+                state.historyIndex = state.history.length - 1;
+            }
+
+            // Отмена
+            function undo() {
+                if (state.historyIndex > 0) {
+                    state.historyIndex--;
+                    const imageData = state.history[state.historyIndex];
+                    ctx.putImageData(imageData, 0, 0);
+                }
+            }
+
+            // Повтор
+            function redo() {
+                if (state.historyIndex < state.history.length - 1) {
+                    state.historyIndex++;
+                    const imageData = state.history[state.historyIndex];
+                    ctx.putImageData(imageData, 0, 0);
+                }
+            }
+
+            // Закрытие модального окна
+            function closeSaveModal() {
+                saveModal.classList.remove('active');
+                saveModalOverlay.classList.remove('active');
+            }
+
+            // Сохранение изображения
+            function saveImage(format) {
+                const link = document.createElement('a');
+                link.download = `paint_рисунок.${format}`;
+                
+                if (format === 'jpg') {
+                    // Создаем временный canvas для JPG (с белым фоном)
+                    const tempCanvas = document.createElement('canvas');
+                    const tempCtx = tempCanvas.getContext('2d');
+                    tempCanvas.width = canvas.width;
+                    tempCanvas.height = canvas.height;
+                    
+                    // Белый фон для JPG
+                    tempCtx.fillStyle = 'white';
+                    tempCtx.fillRect(0, 0, tempCanvas.width, tempCanvas.height);
+                    
+                    // Копируем изображение
+                    tempCtx.drawImage(canvas, 0, 0);
+                    
+                    link.href = tempCanvas.toDataURL('image/jpeg', 0.9);
+                } else {
+                    link.href = canvas.toDataURL('image/png');
+                }
+                
+                link.click();
+                closeSaveModal();
+            }
+
+            // Запуск приложения
+            initCanvas();
+        });
+    </script>
+</body>
+</html>
